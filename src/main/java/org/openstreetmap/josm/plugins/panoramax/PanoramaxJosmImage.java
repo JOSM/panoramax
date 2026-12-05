@@ -258,7 +258,7 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
         final DateTimeFormatter dtf;
         final String input = this.image.properties().exif().ExifGPSInfoGPSDateStamp();
         if (input == null) {
-            null;
+            return null;
         }
         if (exifGpxPattern.matcher(input).matches()) {
             dtf = DateTimeFormatter.ofPattern("yyyy:MM:dd").withZone(ZoneOffset.UTC);
