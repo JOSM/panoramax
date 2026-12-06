@@ -19,8 +19,10 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
+import jakarta.annotation.Nullable;
 import org.openstreetmap.josm.data.Bounds;
 import org.openstreetmap.josm.data.coor.ILatLon;
 import org.openstreetmap.josm.data.coor.LatLon;
@@ -166,15 +168,20 @@ public class PanoramaxLayer extends MVTLayer implements HighlightUpdateListener,
 
     @Override
     public List<? extends IImageEntry<?>> getSelection() {
-        return this.selected.stream().map(this::getImageFromPrimitive).map(PanoramaxJosmImage::new).toList();
+        return this.selected.stream().map(this::getImageFromPrimitive).filter(Objects::nonNull)
+                .map(PanoramaxJosmImage::new).toList();
     }
 
+    @Nullable
     private PanoramaxImage getImageFromPrimitive(Tagged object) {
         final String seq = object.get("sequences");
-        final String[] sequences = Json.createReader(new StringReader(seq)).readArray().stream()
-                .filter(JsonString.class::isInstance).map(JsonString.class::cast).map(JsonString::getString)
-                .toArray(String[]::new);
-        return PanoramaxApi.getItem(this.api, sequences[0], object.get("id"));
+        if (seq != null) {
+            final String[] sequences = Json.createReader(new StringReader(seq)).readArray().stream()
+                    .filter(JsonString.class::isInstance).map(JsonString.class::cast).map(JsonString::getString)
+                    .toArray(String[]::new);
+            return PanoramaxApi.getItem(this.api, sequences[0], object.get("id"));
+        }
+        return null;
     }
 
     @Override

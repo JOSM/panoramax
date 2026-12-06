@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import jakarta.annotation.Nonnull;
 import org.openstreetmap.josm.data.coor.ILatLon;
 import org.openstreetmap.josm.data.imagery.street_level.IImageEntry;
 import org.openstreetmap.josm.gui.MainApplication;
@@ -137,9 +138,11 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
             added = true;
         }
         if (this.hasExifTime()) {
-            sb.append(" - ");
-            sb.append(DateUtils.getDateTimeFormatter(FormatStyle.SHORT, FormatStyle.MEDIUM)
-                    .format(this.getExifGpsInstant()));
+            final Instant exif = this.getExifGpsInstant();
+            if (exif != null) {
+                sb.append(" - ");
+                sb.append(DateUtils.getDateTimeFormatter(FormatStyle.SHORT, FormatStyle.MEDIUM).format(exif));
+            }
         }
 
         return sb.toString();
@@ -315,6 +318,7 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
         return null;
     }
 
+    @Nonnull
     private static Instant parseDateTime(CharSequence value) {
         // TODO: is this normalized to UTC in all cases?
         final DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss").withZone(ZoneOffset.UTC);
