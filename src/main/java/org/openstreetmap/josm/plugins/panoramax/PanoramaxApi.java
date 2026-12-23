@@ -124,31 +124,38 @@ public final class PanoramaxApi {
             return null;
         }
         final PanoramaxCache cache = cacheMap.computeIfAbsent(api, PanoramaxCache::new);
-        try {
-            return cache.images().get(imageId, () -> {
-                final PanoramaxImage image = getItem(api, collectionId, imageId);
-                if (image == null) {
-                    return null;
+        BufferedImageCacheEntry current = cache.images().get(imageId);
+        if (current == null) {
+            synchronized (PanoramaxCache.class) {
+                current = getImageReal(api, collectionId, imageId);
+                if (current != null) {
+                    cache.images().put(imageId, current);
                 }
-                final PanoramaxLink link = image.getBestImageLink();
-                if (link != null) {
-                    HttpClient client = null;
-                    try {
-                        client = HttpClient.create(link.href().toURL());
-                        final HttpClient.Response response = client.connect();
-                        return new BufferedImageCacheEntry(response.getContent().readAllBytes());
-                    } catch (IOException e) {
-                        isLive(api, true);
-                        Logging.error(e);
-                    } finally {
-                        if (client != null)
-                            client.disconnect();
-                    }
-                }
-                return null;
-            }).getImage();
-        } catch (NullPointerException npe) {
-            Logging.trace(npe);
+            }
+        }
+        return current == null ? null : current.getImage();
+    }
+
+    private static BufferedImageCacheEntry getImageReal(@Nonnull String api, @Nonnull String collectionId,
+            @Nonnull String imageId) {
+        final PanoramaxImage image = getItem(api, collectionId, imageId);
+        if (image == null) {
+            return null;
+        }
+        final PanoramaxLink link = image.getBestImageLink();
+        if (link != null) {
+            HttpClient client = null;
+            try {
+                client = HttpClient.create(link.href().toURL());
+                final HttpClient.Response response = client.connect();
+                return new BufferedImageCacheEntry(response.getContent().readAllBytes());
+            } catch (IOException e) {
+                isLive(api, true);
+                Logging.error(e);
+            } finally {
+                if (client != null)
+                    client.disconnect();
+            }
         }
         return null;
     }
