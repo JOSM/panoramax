@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.MainMenu;
+import org.openstreetmap.josm.gui.MapFrame;
 import org.openstreetmap.josm.plugins.Plugin;
 import org.openstreetmap.josm.plugins.PluginInformation;
 import org.openstreetmap.josm.tools.Destroyable;
@@ -31,4 +32,10 @@ public class PanoramaxPlugin extends Plugin implements Destroyable {
         destroyableList.clear();
     }
 
+    @Override
+    public void mapFrameInitialized(MapFrame oldFrame, MapFrame newFrame) {
+        super.mapFrameInitialized(oldFrame, newFrame);
+        this.destroyableList.stream().filter(PanoramaxDownloadAction.class::isInstance)
+                .map(PanoramaxDownloadAction.class::cast).forEach(PanoramaxDownloadAction::updateEnabledState);
+    }
 }
