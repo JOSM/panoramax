@@ -9,8 +9,10 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +40,13 @@ public final class PanoramaxApi {
                                   CacheAccess<String, PanoramaxImage> items,
                                   CacheAccess<String, BufferedImageCacheEntry> images) {
         public PanoramaxCache(String api) {
+            this(api, Base64.getEncoder().encodeToString(api.getBytes(StandardCharsets.UTF_8)));
+        }
+        private PanoramaxCache(String api, String suffix) {
             this(api,
-                    JCSCacheManager.getCache("PanoramaxCollections", Config.getPref().getInt("panoramax.cache.memory.collections", 0), Config.getPref().getInt("panoramax.cache.disk.collections", 1024), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-collections").toString()),
-                    JCSCacheManager.getCache("PanoramaxItems", Config.getPref().getInt("panoramax.cache.memory.items", 0), Config.getPref().getInt("panoramax.cache.disk.items", 100), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-items").toString()),
-                    JCSCacheManager.getCache("PanoramaxImages", Config.getPref().getInt("panoramax.cache.memory.images", 20), Config.getPref().getInt("panoramax.cache.disk.images", 100), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-images").toString()));
+                    JCSCacheManager.getCache("PanoramaxCollections-" + suffix, Config.getPref().getInt("panoramax.cache.memory.collections", 0), Config.getPref().getInt("panoramax.cache.disk.collections", 1024), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-collections-" + suffix).toString()),
+                    JCSCacheManager.getCache("PanoramaxItems-" + suffix, Config.getPref().getInt("panoramax.cache.memory.items", 0), Config.getPref().getInt("panoramax.cache.disk.items", 100), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-items-" + suffix).toString()),
+                    JCSCacheManager.getCache("PanoramaxImages-" + suffix, Config.getPref().getInt("panoramax.cache.memory.images", 20), Config.getPref().getInt("panoramax.cache.disk.images", 100), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-images-" + suffix).toString()));
         }
     }
 
@@ -180,15 +185,16 @@ public final class PanoramaxApi {
      */
     public static boolean isLive(String api, boolean force) {
         final LastLiveCheck check = liveCheck.get(api);
-        if (check != null && !check.result()) {
+        if (check != null) {
             // Check backoff
             // I'm just doubling until we get to the max backoff time.
-            if (Instant.now().isAfter(check.time().plusSeconds(
-                    Math.round(Math.min(Math.pow(2, check.retryCount), PanoramaxPreferences.getMaxWaitTime()))))) {
+            Instant backoff = check.time().plusSeconds(
+                    Math.round(Math.min(Math.pow(2, check.retryCount), PanoramaxPreferences.getMaxWaitTime())));
+            if (!check.result() && Instant.now().isBefore(backoff) && !force) {
                 return false;
+            } else if (Instant.now().isBefore(check.time().plusSeconds(30))) {
+                return check.result();
             }
-        } else if (check != null && Instant.now().isBefore(check.time().plusSeconds(30)) && !force) {
-            return true;
         }
         HttpClient client = null;
         try {

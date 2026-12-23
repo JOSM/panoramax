@@ -1,0 +1,223 @@
+{
+  "features": [
+    {
+      "id": "9d79046c-b031-4a4b-a73b-6419153d2454",
+      "bbox": [
+        19.928581389,
+        60.097803056,
+        19.928581389,
+        60.097803056
+      ],
+      "type": "Feature",
+      "links": [
+        {
+          "rel": "license",
+          "href": "https://spdx.org/licenses/CC-BY-SA-4.0.html",
+          "title": "License for this object (CC-BY-SA-4.0)"
+        },
+        {
+          "rel": "self",
+          "href": "https://api.panoramax.xyz/api/collections/14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa/items/9d79046c-b031-4a4b-a73b-6419153d2454",
+          "type": "application/geo+json"
+        },
+        {
+          "rel": "collection",
+          "href": "https://api.panoramax.xyz/api/collections/14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa",
+          "type": "application/json"
+        },
+        {
+          "rel": "parent",
+          "href": "https://api.panoramax.xyz/api/collections/14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa",
+          "type": "application/json"
+        },
+        {
+          "rel": "root",
+          "href": "https://api.panoramax.xyz/api",
+          "type": "application/json",
+          "title": "Instance catalog"
+        },
+        {
+          "rel": "next",
+          "href": "https://api.panoramax.xyz/api/collections/14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa/items/aae38198-7f74-4550-be79-752b5eaef26f",
+          "type": "application/geo+json",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              19.942285556,
+              60.123656111
+            ]
+          },
+          "id": "aae38198-7f74-4550-be79-752b5eaef26f"
+        },
+        {
+          "rel": "via",
+          "href": "https://panoramax.mapcomplete.org",
+          "type": "application/json",
+          "title": "Link to the original instance",
+          "instance_name": "mapcomplete"
+        }
+      ],
+      "assets": {
+        "hd": {
+          "href": "https://panoramax.mapcomplete.org/permanent/9d/79/04/6c/b031-4a4b-a73b-6419153d2454.jpg",
+          "type": "image/jpeg",
+          "roles": [
+            "data"
+          ],
+          "title": "HD picture",
+          "description": "Highest resolution available of this picture"
+        },
+        "sd": {
+          "href": "https://panoramax.mapcomplete.org/derivatives/9d/79/04/6c/b031-4a4b-a73b-6419153d2454/sd.jpg",
+          "type": "image/jpeg",
+          "roles": [
+            "visual"
+          ],
+          "title": "SD picture",
+          "description": "Picture in standard definition (fixed width of 2048px)"
+        },
+        "thumb": {
+          "href": "https://panoramax.mapcomplete.org/derivatives/9d/79/04/6c/b031-4a4b-a73b-6419153d2454/thumb.jpg",
+          "type": "image/jpeg",
+          "roles": [
+            "thumbnail"
+          ],
+          "title": "Thumbnail",
+          "description": "Picture in low definition (fixed width of 500px)"
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.928581389,
+          60.097803056
+        ]
+      },
+      "providers": [
+        {
+          "id": "f887e536-ca60-4c70-8f0c-fd480787296c",
+          "name": "mapcomplete",
+          "roles": [
+            "producer"
+          ]
+        },
+        {
+          "name": "Walkingmage",
+          "roles": [
+            "producer"
+          ]
+        }
+      ],
+      "collection": "14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa",
+      "properties": {
+        "exif": {
+          "Exif.Image.Make": "SAMSUNG",
+          "Exif.Image.Flash": "0",
+          "Exif.Image.Model": "GT-I9300",
+          "Exif.Image.Artist": "Walkingmage",
+          "Exif.Image.GPSTag": "424",
+          "Exif.Image.ExifTag": "322",
+          "Exif.Image.FNumber": "26/10",
+          "Exif.Image.DateTime": "2013:07:04 17:13:20",
+          "Exif.Image.ImageWidth": "3264",
+          "Exif.Image.FocalLength": "37/10",
+          "Exif.Image.ImageLength": "1836",
+          "Exif.Image.LightSource": "0",
+          "Exif.Image.Orientation": "6",
+          "Exif.Image.ExposureTime": "1/100",
+          "Exif.Image.MeteringMode": "2",
+          "Exif.GPSInfo.GPSLatitude": "60/1 5/1 52091/1000",
+          "Exif.GPSInfo.GPSDateStamp": "2013-07-04",
+          "Exif.GPSInfo.GPSLongitude": "19/1 55/1 42893/1000",
+          "Exif.GPSInfo.GPSTimeStamp": "14/1 13/1 20/1",
+          "Exif.Image.ExposureProgram": "3",
+          "Exif.Image.ISOSpeedRatings": "125",
+          "Exif.GPSInfo.GPSLatitudeRef": "N",
+          "Exif.Photo.DateTimeOriginal": "2013-07-04 14:13:20",
+          "Exif.GPSInfo.GPSLongitudeRef": "E",
+          "Exif.Photo.OffsetTimeOriginal": "+00:00",
+          "Exif.Photo.SubSecTimeOriginal": "000000"
+        },
+        "created": "2025-04-17T11:37:32.493125+00:00",
+        "license": "CC-BY-SA-4.0",
+        "updated": "2026-08-29T04:36:57.158500+00:00",
+        "datetime": "2013-07-04T14:13:20+00:00",
+        "semantics": [
+          {
+            "key": "description:en:generated",
+            "value": "A bronze bust of a woman, shown from the chest up, sits atop a rectangular, speckled pink stone pedestal. The woman has her hair parted in the middle and pulled back, and the sculpture features a necklace design around her collar. The front of the pedestal is engraved with the words \"STAVA-MÖSTERN\" and \"GUSTAVA ANDERSSON 1831-1915.\" A dense green hedge and foliage form a solid background behind the bust."
+          },
+          {
+            "key": "description:en:generated:model",
+            "value": "gemma4:12b"
+          },
+          {
+            "key": "description:en:generated:prompt",
+            "value": "You are a tool that describes pictures, so that people with lower vision can get a feel of the picture. Describe the picture in a few sentences. Focus on the foreground objects. Give a succinct, factual description. Do not describe lighting conditions"
+          },
+          {
+            "key": "description:en:generated:thinking",
+            "value": "The user wants a concise, factual description of the image for someone with low vision.\nI need to focus on the foreground objects, which are the bronze bust and the stone pedestal.\nI should avoid describing lighting conditions and keep it to a few sentences.\n\n1.  **Identify the main subject:** A bronze bust of a woman on a stone pedestal.\n2.  **Describe the bust:** It's a portrait of a woman with her hair parted in the middle and pulled back. She has a serious expression.\n3.  **Describe the pedestal:** It's a rectangular block made of pinkish/grey speckled stone.\n4.  **Identify the text on the pedestal:** \"STAVA-MÖSTERN\" and \"GUSTAVA ANDERSSON 1831 - 1915\".\n5.  **Describe the background:** Lush green foliage (hedges and trees) behind the bust.\n\nRefining the description for a few sentences:\nA bronze bust of a woman sits atop a rectangular, speckled pinkish-grey stone pedestal. The woman has her hair parted in the middle and pulled back, and she is depicted from the shoulders up. The text \"STAVA-MÖSTERN GUSTAVA ANDERSSON 1831-1915\" is inscribed in gold-colored letters on the front of the stone base. A green hedge and trees form a dense background behind the sculpture.\n\nFinal check against constraints:\n- Few sentences? Yes.\n- Focus on foreground? Yes (bust and pedestal).\n- Succinct, factual? Yes.\n- No lighting conditions? Yes."
+          },
+          {
+            "key": "description:en:generated:time",
+            "value": "2026-08-29T04:36:56.4865888Z"
+          }
+        ],
+        "collection": {
+          "semantics": []
+        },
+        "datetimetz": "2013-07-04T14:13:20+00:00",
+        "annotations": [],
+        "view:azimuth": 27,
+        "geovisio:image": "/permanent/9d/79/04/6c/b031-4a4b-a73b-6419153d2454.jpg",
+        "geovisio:status": "ready",
+        "geovisio:producer": "mapcomplete",
+        "geovisio:thumbnail": "/derivatives/9d/79/04/6c/b031-4a4b-a73b-6419153d2454/thumb.jpg",
+        "original_file:name": "PHOTO_20130704_171319.jpg",
+        "original_file:size": 2781239,
+        "geovisio:visibility": "anyone",
+        "pers:interior_orientation": {
+          "camera_model": "GT-I9300",
+          "focal_length": 3.7,
+          "field_of_view": 63,
+          "camera_manufacturer": "SAMSUNG",
+          "sensor_array_dimensions": [
+            3264,
+            1836
+          ]
+        },
+        "geovisio:rank_in_collection": 1,
+        "quality:horizontal_accuracy": 5.0,
+        "panoramax:horizontal_pixel_density": 52
+      },
+      "stac_version": "1.0.0",
+      "stac_extensions": [
+        "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+        "https://stac-extensions.github.io/perspective-imagery/v1.0.0/schema.json"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "href": "https://api.panoramax.xyz/api",
+      "rel": "root",
+      "type": "application/json"
+    },
+    {
+      "href": "https://api.panoramax.xyz/api/collections",
+      "rel": "parent",
+      "type": "application/json"
+    },
+    {
+      "href": "https://api.panoramax.xyz/api/collections/14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa",
+      "rel": "self",
+      "type": "application/json"
+    },
+    {
+      "href": "https://api.panoramax.xyz/api/collections/14ea2dff-2d5f-4134-9a9c-0b7ff34d87aa/items?page=ts%3E%272013-07-04T14%3A13%3A20%2B00%3A00%27&limit=1",
+      "rel": "next",
+      "type": "application/json"
+    }
+  ]
+}

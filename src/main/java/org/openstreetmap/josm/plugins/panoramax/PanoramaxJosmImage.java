@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -21,6 +22,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import jakarta.annotation.Nonnull;
@@ -90,7 +92,7 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
                 return new PanoramaxJosmImage(collection.getFirst());
             }
         }
-        return null;
+        return this;
     }
 
     @Override
@@ -102,7 +104,7 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
                 return new PanoramaxJosmImage(collection.getLast());
             }
         }
-        return null;
+        return this;
     }
 
     @Override
@@ -247,7 +249,8 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
 
     @Override
     public boolean hasGpsTime() {
-        return this.image.properties().exif().ExifGPSInfoGPSTimeStamp() != null;
+        return this.image.properties().exif().ExifGPSInfoGPSTimeStamp() != null
+                && this.image.properties().exif().ExifGPSInfoGPSDateStamp() != null;
     }
 
     @Override
@@ -259,28 +262,42 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
     public Instant getExifGpsInstant() {
         final Pattern exifGpxPattern = Pattern.compile("\\d{4}:\\d{2}:\\d{2}");
         final Pattern isoPattern = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+        final Pattern timePattern = Pattern.compile("^(\\d+/?\\d*)\\s*(\\d+/?\\d*)?\\s*(\\d+/?\\d*)?$");
         final DateTimeFormatter dtf;
-        final String input = this.image.properties().exif().ExifGPSInfoGPSDateStamp();
-        if (input == null) {
+        final String dateString = this.image.properties().exif().ExifGPSInfoGPSDateStamp();
+        final String timeString = this.image.properties().exif().ExifGPSInfoGPSTimeStamp();
+        if (dateString == null || timeString == null) {
             return null;
         }
-        if (exifGpxPattern.matcher(input).matches()) {
+        if (exifGpxPattern.matcher(dateString).matches()) {
             dtf = DateTimeFormatter.ofPattern("yyyy:MM:dd").withZone(ZoneOffset.UTC);
-        } else if (isoPattern.matcher(input).matches()) {
+        } else if (isoPattern.matcher(dateString).matches()) {
             dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
         } else {
-            throw new IllegalArgumentException("Could not parse non-standard exif information: " + input);
+            throw new IllegalArgumentException("Could not parse non-standard exif information: " + dateString);
         }
-        final TemporalAccessor ta = dtf.parse(input);
-        final String[] parts = this.image.properties().exif().ExifGPSInfoGPSTimeStamp().split(" ", 3);
+        final TemporalAccessor ta = dtf.parse(dateString);
+
+        Matcher matcher;
         final double[] hhmmss = new double[3];
-        for (int i = 0; i < parts.length; i++) {
-            hhmmss[i] = parseRational64u(parts[i]);
+        if ((matcher = timePattern.matcher(timeString)).matches()) {
+            for (int i = 1; i <= matcher.groupCount(); i++) {
+                if (matcher.group(i) != null) {
+                    hhmmss[i - 1] = parseRational64u(matcher.group(i));
+                }
+            }
+        } else {
+            return null;
         }
-        final ZonedDateTime zdt = ZonedDateTime.of(ta.get(ChronoField.YEAR), ta.get(ChronoField.MONTH_OF_YEAR),
-                ta.get(ChronoField.DAY_OF_MONTH), (int) Math.round(hhmmss[0]), (int) Math.round(hhmmss[1]),
-                (int) Math.round(hhmmss[2]), 0, ZoneOffset.UTC);
-        return zdt.toInstant();
+        try {
+            final ZonedDateTime zdt = ZonedDateTime.of(ta.get(ChronoField.YEAR), ta.get(ChronoField.MONTH_OF_YEAR),
+                    ta.get(ChronoField.DAY_OF_MONTH), (int) Math.round(hhmmss[0]), (int) Math.round(hhmmss[1]),
+                    (int) Math.floor(hhmmss[2]), (int) (1e9 * (hhmmss[2] - Math.floor(hhmmss[2]))), ZoneOffset.UTC);
+            return zdt.toInstant();
+        } catch (DateTimeException e) {
+            Logging.debug(e);
+            return null;
+        }
     }
 
     @Override

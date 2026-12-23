@@ -55,6 +55,8 @@ import org.openstreetmap.josm.tools.Logging;
 import jakarta.json.Json;
 import jakarta.json.JsonString;
 
+import javax.swing.SwingUtilities;
+
 public class PanoramaxLayer extends MVTLayer implements HighlightUpdateListener, IGeoImageLayer,
         IDataSelectionListener<VectorPrimitive, VectorNode, VectorWay, VectorRelation, VectorDataSet> {
     private static ImageryInfo getImageryInfo() {
@@ -155,7 +157,13 @@ public class PanoramaxLayer extends MVTLayer implements HighlightUpdateListener,
         this.selected.removeAll(event.getRemoved());
         this.selected.addAll(event.getAdded());
         if (this.selected.size() == 1) {
-            ImageViewerDialog.getInstance().displayImages(getSelection());
+            MainApplication.worker.execute(() -> {
+                final List<? extends IImageEntry<?>> selection = getSelection();
+                SwingUtilities.invokeLater(() -> {
+                    ImageViewerDialog.getInstance().displayImages(selection);
+                    this.invalidate();
+                });
+            });
         }
         this.invalidate();
     }

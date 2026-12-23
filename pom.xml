@@ -15,7 +15,9 @@
     <maven.compiler.target>${maven.compiler.release}</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <plugin.src.dir>${project.basedir}/src/main/java</plugin.src.dir>
-    <plugin.test.dir>${project.basedir}/src/test/java</plugin.test.dir>
+    <plugin.test.dir>${project.basedir}/src/test</plugin.test.dir>
+    <plugin.test.src.dir>${plugin.test.dir}/java</plugin.test.src.dir>
+    <plugin.test.data.dir>${plugin.test.dir}/resources</plugin.test.data.dir>
     <plugin.class>org.openstreetmap.josm.plugins.panoramax.PanoramaxPlugin</plugin.class>
     <plugin.main.version>19387</plugin.main.version>
     <plugin.minimum.java.version>${maven.compiler.release}</plugin.minimum.java.version>
