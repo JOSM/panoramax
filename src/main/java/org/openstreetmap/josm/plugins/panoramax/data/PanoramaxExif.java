@@ -44,5 +44,12 @@ public record PanoramaxExif(String ExifGPSInfoGPSAltitude,
                             String ExifPhotoSubSecTime,
                             String ExifPhotoSubSecTimeDigitized,
                             String ExifPhotoSubSecTimeOriginal,
-                            String ExifPhotoWhiteBalance) implements Serializable {
+                            String ExifPhotoWhiteBalance,
+                            String XmpCameraYaw,
+                            String XmpCameraRoll,
+                            String XmpCameraPitch,
+                            String XmpGPanoProjectionType,
+                            String XmpGPanoUsePanoramaViewer,
+                            String XmpGPanoPoseHeadingDegrees,
+                            String XmpGPanoInitialCameraDolly) implements Serializable {
 }

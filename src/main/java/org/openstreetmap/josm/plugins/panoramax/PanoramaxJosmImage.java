@@ -20,16 +20,19 @@ import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 import jakarta.annotation.Nonnull;
 import org.openstreetmap.josm.data.coor.ILatLon;
 import org.openstreetmap.josm.data.imagery.street_level.IImageEntry;
+import org.openstreetmap.josm.data.imagery.street_level.Projections;
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.layer.geoimage.ImageViewerDialog;
 import org.openstreetmap.josm.plugins.panoramax.data.PanoramaxCollection;
 import org.openstreetmap.josm.plugins.panoramax.data.PanoramaxImage;
 import org.openstreetmap.josm.plugins.panoramax.data.PanoramaxLink;
+import org.openstreetmap.josm.tools.JosmRuntimeException;
 import org.openstreetmap.josm.tools.Logging;
 import org.openstreetmap.josm.tools.date.DateUtils;
 
@@ -298,6 +301,20 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
     @Override
     public String getIptcObjectName() {
         return null;
+    }
+
+    @Override
+    public Projections getProjectionType() {
+        if (this.image.properties().exif().XmpGPanoProjectionType() != null) {
+            switch (this.image.properties().exif().XmpGPanoProjectionType().toLowerCase(Locale.ROOT)) {
+            case "equirectangular":
+                return Projections.EQUIRECTANGULAR;
+            default: // Fall through
+                throw new JosmRuntimeException(
+                        "Unknown projection type: " + this.image.properties().exif().XmpGPanoProjectionType());
+            }
+        }
+        return IImageEntry.super.getProjectionType();
     }
 
     private static Double parseRational64u(String value) {
