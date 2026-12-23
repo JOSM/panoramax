@@ -38,7 +38,10 @@ public final class PanoramaxApi {
                                   CacheAccess<String, PanoramaxImage> items,
                                   CacheAccess<String, BufferedImageCacheEntry> images) {
         public PanoramaxCache(String api) {
-            this(api, JCSCacheManager.getCache("PanoramaxCollections"), JCSCacheManager.getCache("PanoramaxItems"), JCSCacheManager.getCache("PanoramaxImages"));
+            this(api,
+                    JCSCacheManager.getCache("PanoramaxCollections", Config.getPref().getInt("panoramax.cache.memory.collections", 0), Config.getPref().getInt("panoramax.cache.disk.collections", 1024), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-collections").toString()),
+                    JCSCacheManager.getCache("PanoramaxItems", Config.getPref().getInt("panoramax.cache.memory.items", 0), Config.getPref().getInt("panoramax.cache.disk.items", 100), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-items").toString()),
+                    JCSCacheManager.getCache("PanoramaxImages", Config.getPref().getInt("panoramax.cache.memory.images", 20), Config.getPref().getInt("panoramax.cache.disk.images", 100), Config.getDirs().getCacheDirectory(true).toPath().resolve("panoramax-images").toString()));
         }
     }
 
