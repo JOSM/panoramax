@@ -137,12 +137,10 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
             sb.append(provider.name());
             added = true;
         }
-        if (this.hasExifTime()) {
+        if (this.hasGpsTime()) {
             final Instant exif = this.getExifGpsInstant();
-            if (exif != null) {
-                sb.append(" - ");
-                sb.append(DateUtils.getDateTimeFormatter(FormatStyle.SHORT, FormatStyle.MEDIUM).format(exif));
-            }
+            sb.append(" - ");
+            sb.append(DateUtils.getDateTimeFormatter(FormatStyle.SHORT, FormatStyle.MEDIUM).format(exif));
         }
 
         return sb.toString();
