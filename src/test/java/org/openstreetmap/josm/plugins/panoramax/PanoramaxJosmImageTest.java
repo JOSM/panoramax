@@ -33,7 +33,7 @@ class PanoramaxJosmImageTest {
 
     static Stream<Arguments> testParseExifGpsInstant() {
         return Stream.of(Arguments.of(Instant.parse("2024-02-29T12:34:56.5Z"), "2024:02:29", "12/1 34/1 113/2"),
-                Arguments.of(Instant.parse("2023-02-28T12:34:56Z"), "2023:02:29", "12/1 34/1 56/1"),
+                Arguments.of(null, "2023:02:29", "12/1 34/1 56/1"),
                 Arguments.of(Instant.parse("2024-02-29T12:34:00Z"), "2024:02:29", "12/1 34/1"),
                 Arguments.of(null, null, "12/1 34/1 56/1"), Arguments.of(null, "2024-02-29", "12/1, 34/1, 56/1"),
                 Arguments.of(null, "2024:02:29", "12/1 60/1 56/1"), Arguments.of(null, "2024:02:29", "12/1 34/1 56/0"));

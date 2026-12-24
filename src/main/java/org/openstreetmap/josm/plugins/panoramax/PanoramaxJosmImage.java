@@ -16,12 +16,15 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,15 +34,21 @@ import org.openstreetmap.josm.data.imagery.street_level.IImageEntry;
 import org.openstreetmap.josm.data.imagery.street_level.Projections;
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.layer.geoimage.ImageViewerDialog;
+import org.openstreetmap.josm.gui.util.GuiHelper;
 import org.openstreetmap.josm.plugins.panoramax.data.PanoramaxCollection;
 import org.openstreetmap.josm.plugins.panoramax.data.PanoramaxImage;
 import org.openstreetmap.josm.plugins.panoramax.data.PanoramaxLink;
 import org.openstreetmap.josm.tools.JosmRuntimeException;
 import org.openstreetmap.josm.tools.Logging;
+import org.openstreetmap.josm.tools.bugreport.BugReport;
 import org.openstreetmap.josm.tools.date.DateUtils;
 
 public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
     private final PanoramaxImage image;
+    private PanoramaxImage nextImage;
+    private PanoramaxImage previousImage;
+    private PanoramaxImage firstImage;
+    private PanoramaxImage lastImage;
 
     public PanoramaxJosmImage(PanoramaxImage image) {
         this.image = image;
@@ -50,61 +59,60 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
         return PanoramaxApi.getImage(getRootApi(), this.image.collection(), this.image.id());
     }
 
-    @Override
-    public PanoramaxJosmImage getNextImage() {
-        final PanoramaxCollection collection = getCollection();
-
-        if (collection != null) {
-            final int index = collection.indexOf(this.image);
-            if (collection.size() > index + 1 && index >= 0) {
-                final PanoramaxJosmImage next = new PanoramaxJosmImage(collection.get(index + 1));
-                MainApplication.worker.execute(() -> {
+    private void getter(IntUnaryOperator gindex, Consumer<PanoramaxImage> consumer) {
+        MainApplication.worker.execute(() -> {
+            final PanoramaxCollection collection = getCollection();
+            if (collection != null) {
+                final List<String> idIndex = collection.stream().map(PanoramaxImage::id).toList();
+                final int index = idIndex.indexOf(this.image.id());
+                final int useIndex = gindex.applyAsInt(index) == -10 ? collection.size() - 1 : gindex.applyAsInt(index);
+                if (collection.size() > useIndex && index >= 0) {
+                    PanoramaxImage img = collection.get(useIndex);
+                    consumer.accept(img);
+                    final PanoramaxJosmImage next = new PanoramaxJosmImage(img);
+                    if (this.equals(ImageViewerDialog.getCurrentImage())) {
+                        GuiHelper.runInEDT(() -> ImageViewerDialog.getInstance().displayImage(this));
+                    }
                     try {
                         next.read(null);
                     } catch (IOException e) {
                         Logging.trace(e); // Not super important.
                     }
-                });
-                return next;
+                }
             }
+        });
+    }
+
+    @Override
+    public PanoramaxJosmImage getNextImage() {
+        if (nextImage == null) {
+            getter(index -> index + 1, img -> this.nextImage = img);
         }
-        return null;
+        return nextImage == null ? null : new PanoramaxJosmImage(nextImage);
     }
 
     @Override
     public PanoramaxJosmImage getPreviousImage() {
-        final PanoramaxCollection collection = getCollection();
-        if (collection != null) {
-            final int index = collection.indexOf(this.image);
-            if (index > 0) {
-                return new PanoramaxJosmImage(collection.get(index - 1));
-            }
+        if (previousImage == null) {
+            getter(index -> index - 1, img -> this.previousImage = img);
         }
-        return null;
+        return previousImage == null ? null : new PanoramaxJosmImage(previousImage);
     }
 
     @Override
     public PanoramaxJosmImage getFirstImage() {
-        final PanoramaxCollection collection = getCollection();
-        if (collection != null) {
-            final int index = collection.indexOf(this.image);
-            if (index > 0) {
-                return new PanoramaxJosmImage(collection.getFirst());
-            }
+        if (firstImage == null) {
+            getter(index -> 0, img -> this.firstImage = img);
         }
-        return this;
+        return firstImage == null ? null : new PanoramaxJosmImage(firstImage);
     }
 
     @Override
     public PanoramaxJosmImage getLastImage() {
-        final PanoramaxCollection collection = getCollection();
-        if (collection != null) {
-            final int index = collection.indexOf(this.image);
-            if (collection.size() > index + 1 && index >= 0) {
-                return new PanoramaxJosmImage(collection.getLast());
-            }
+        if (lastImage == null) {
+            getter(index -> -10, img -> this.lastImage = img);
         }
-        return this;
+        return lastImage == null ? null : new PanoramaxJosmImage(lastImage);
     }
 
     @Override
@@ -161,9 +169,14 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
 
     }
 
+    /**
+     * Get the "File" for the image. Since this is on the network, it will not work.
+     * @deprecated Use {@link #getImageURI()}
+     */
     @Override
+    @Deprecated
     public File getFile() {
-        return new File(getImageURI());
+        throw new UnsupportedOperationException("Cannot convert URI to File: " + getImageURI());
     }
 
     @Override
@@ -188,12 +201,18 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
     @Override
     public Double getSpeed() {
         // TODO: Use this.image.properties().exif().ExifGPSInfoGPSSpeedRef()?
-        return parseRational64u(this.image.properties().exif().ExifGPSInfoGPSSpeed());
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            return parseRational64u(this.image.properties().exif().ExifGPSInfoGPSSpeed());
+        }
+        return null;
     }
 
     @Override
     public Double getElevation() {
-        return parseRational64u(this.image.properties().exif().ExifGPSInfoGPSAltitude());
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            return parseRational64u(this.image.properties().exif().ExifGPSInfoGPSAltitude());
+        }
+        return null;
     }
 
     @Override
@@ -218,13 +237,19 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
 
     @Override
     public String getExifGpsProcMethod() {
-        return this.image.properties().exif().ExifGPSInfoGPSProcessingMethod();
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            return this.image.properties().exif().ExifGPSInfoGPSProcessingMethod();
+        }
+        return null;
     }
 
     @Override
     public Double getExifImgDir() {
-        // TODO use this.image.properties().exif().ExifGPSInfoGPSImgDirectionRef();
-        return parseRational64u(this.image.properties().exif().ExifGPSInfoGPSImgDirection());
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            // TODO use this.image.properties().exif().ExifGPSInfoGPSImgDirectionRef();
+            return parseRational64u(this.image.properties().exif().ExifGPSInfoGPSImgDirection());
+        }
+        return null;
     }
 
     @Override
@@ -239,18 +264,27 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
 
     @Override
     public boolean hasExifTime() {
-        return this.image.properties().exif().ExifImageDateTime() != null;
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            return this.image.properties().exif().ExifImageDateTime() != null;
+        }
+        return false;
     }
 
     @Override
     public Instant getExifInstant() {
-        return parseDateTime(this.image.properties().exif().ExifImageDateTime());
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            return parseDateTime(this.image.properties().exif().ExifImageDateTime());
+        }
+        return null;
     }
 
     @Override
     public boolean hasGpsTime() {
-        return this.image.properties().exif().ExifGPSInfoGPSTimeStamp() != null
-                && this.image.properties().exif().ExifGPSInfoGPSDateStamp() != null;
+        if (this.image.properties() != null && this.image.properties().exif() != null) {
+            return this.image.properties().exif().ExifGPSInfoGPSTimeStamp() != null
+                    && this.image.properties().exif().ExifGPSInfoGPSDateStamp() != null;
+        }
+        return false;
     }
 
     @Override
@@ -270,29 +304,35 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
             return null;
         }
         if (exifGpxPattern.matcher(dateString).matches()) {
-            dtf = DateTimeFormatter.ofPattern("yyyy:MM:dd").withZone(ZoneOffset.UTC);
+            dtf = DateTimeFormatter.ofPattern("yyyy:MM:dd").withZone(ZoneOffset.UTC)
+                    .withResolverStyle(ResolverStyle.STRICT);
         } else if (isoPattern.matcher(dateString).matches()) {
-            dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
+            dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC)
+                    .withResolverStyle(ResolverStyle.STRICT);
         } else {
-            throw new IllegalArgumentException("Could not parse non-standard exif information: " + dateString);
-        }
-        final TemporalAccessor ta = dtf.parse(dateString);
-
-        Matcher matcher;
-        final double[] hhmmss = new double[3];
-        if ((matcher = timePattern.matcher(timeString)).matches()) {
-            for (int i = 1; i <= matcher.groupCount(); i++) {
-                if (matcher.group(i) != null) {
-                    hhmmss[i - 1] = parseRational64u(matcher.group(i));
-                }
-            }
-        } else {
+            // Force a bug report just in case there is a new date format I need to support.
+            BugReport.intercept(new IllegalArgumentException("Could not parse non-standard exif information: " + dateString)).warn();
             return null;
         }
         try {
-            final ZonedDateTime zdt = ZonedDateTime.of(ta.get(ChronoField.YEAR), ta.get(ChronoField.MONTH_OF_YEAR),
-                    ta.get(ChronoField.DAY_OF_MONTH), (int) Math.round(hhmmss[0]), (int) Math.round(hhmmss[1]),
-                    (int) Math.floor(hhmmss[2]), (int) (1e9 * (hhmmss[2] - Math.floor(hhmmss[2]))), ZoneOffset.UTC);
+            final TemporalAccessor ta = dtf.parse(dateString);
+
+            Matcher matcher;
+            // If any time fields are missing, use 0 for that field.
+            final double[] hhmmss = new double[3];
+            if ((matcher = timePattern.matcher(timeString)).matches()) {
+                for (int i = 1; i <= matcher.groupCount(); i++) {
+                    if (matcher.group(i) != null) {
+                        hhmmss[i - 1] = parseRational64u(matcher.group(i));
+                    }
+                }
+            } else {
+                return null;
+            }
+            final ZonedDateTime zdt = ZonedDateTime.of(ta.get(ChronoField.YEAR_OF_ERA),
+                    ta.get(ChronoField.MONTH_OF_YEAR), ta.get(ChronoField.DAY_OF_MONTH), (int) Math.round(hhmmss[0]),
+                    (int) Math.round(hhmmss[1]), (int) Math.floor(hhmmss[2]),
+                    (int) (1e9 * (hhmmss[2] - Math.floor(hhmmss[2]))), ZoneOffset.UTC);
             return zdt.toInstant();
         } catch (DateTimeException e) {
             Logging.debug(e);
@@ -322,7 +362,8 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
 
     @Override
     public Projections getProjectionType() {
-        if (this.image.properties().exif().XmpGPanoProjectionType() != null) {
+        if (this.image.properties() != null && this.image.properties().exif() != null
+                && this.image.properties().exif().XmpGPanoProjectionType() != null) {
             switch (this.image.properties().exif().XmpGPanoProjectionType().toLowerCase(Locale.ROOT)) {
             case "equirectangular":
                 return Projections.EQUIRECTANGULAR;

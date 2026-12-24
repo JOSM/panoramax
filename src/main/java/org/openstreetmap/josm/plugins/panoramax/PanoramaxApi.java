@@ -13,9 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.jcs3.access.CacheAccess;
 import org.openstreetmap.josm.data.cache.BufferedImageCacheEntry;
@@ -54,8 +54,8 @@ public final class PanoramaxApi {
     }
 
     /** The cache map is used to avoid (unlikely) id collisions if multiple servers are supported */
-    private static final Map<String, PanoramaxCache> cacheMap = new HashMap<>(1);
-    private static final Map<String, LastLiveCheck> liveCheck = new HashMap<>(1);
+    private static final Map<String, PanoramaxCache> cacheMap = new ConcurrentHashMap<>(1);
+    private static final Map<String, LastLiveCheck> liveCheck = new ConcurrentHashMap<>(1);
 
     private PanoramaxApi() {
     }
@@ -180,7 +180,7 @@ public final class PanoramaxApi {
     /**
      * Check if the API is live
      * @param api The api to check
-     * @param force Force a check if the API might have changed from live to dead.
+     * @param force Force a check if the API might have changed from live to dead. Will only run if 30 seconds have passed since the last check.
      * @return {@code true} if the API is live
      */
     public static boolean isLive(String api, boolean force) {

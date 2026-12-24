@@ -20,6 +20,9 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.annotation.Nullable;
@@ -66,7 +69,7 @@ public class PanoramaxLayer extends MVTLayer implements HighlightUpdateListener,
     }
 
     private final Collection<IPrimitive> highlighted = new HashSet<>();
-    private final Collection<VectorPrimitive> selected = new HashSet<>();
+    private final Collection<VectorPrimitive> selected = ConcurrentHashMap.newKeySet();
     private final ListenerList<ImageChangeListener> imageChangeListenerListenerList = ListenerList.create();
     private final MouseListener mouseListener = new DataMouseListener();
     private final MapView mv = MainApplication.getMap().mapView;
@@ -160,8 +163,14 @@ public class PanoramaxLayer extends MVTLayer implements HighlightUpdateListener,
             MainApplication.worker.execute(() -> {
                 final List<? extends IImageEntry<?>> selection = getSelection();
                 SwingUtilities.invokeLater(() -> {
-                    ImageViewerDialog.getInstance().displayImages(selection);
-                    this.invalidate();
+                    final Set<String> selectedIds = this.selected.stream().map(this::getImageFromPrimitive).filter(Objects::nonNull)
+                            .map(PanoramaxImage::id).collect(Collectors.toSet());
+                    final List<String> previousIds = selection.stream().filter(PanoramaxJosmImage.class::isInstance)
+                            .map(PanoramaxJosmImage.class::cast).map(PanoramaxJosmImage::getImage).map(PanoramaxImage::id).toList();
+                    if (selectedIds.containsAll(previousIds) && selectedIds.size() == previousIds.size()) {
+                        ImageViewerDialog.getInstance().displayImages(selection);
+                        this.invalidate();
+                    }
                 });
             });
         }
@@ -187,7 +196,9 @@ public class PanoramaxLayer extends MVTLayer implements HighlightUpdateListener,
             final String[] sequences = Json.createReader(new StringReader(seq)).readArray().stream()
                     .filter(JsonString.class::isInstance).map(JsonString.class::cast).map(JsonString::getString)
                     .toArray(String[]::new);
-            return PanoramaxApi.getItem(this.api, sequences[0], object.get("id"));
+            if (sequences.length > 0) {
+                return PanoramaxApi.getItem(this.api, sequences[0], object.get("id"));
+            }
         }
         return null;
     }
