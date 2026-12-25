@@ -66,7 +66,7 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
                 final List<String> idIndex = collection.stream().map(PanoramaxImage::id).toList();
                 final int index = idIndex.indexOf(this.image.id());
                 final int useIndex = gindex.applyAsInt(index) == -10 ? collection.size() - 1 : gindex.applyAsInt(index);
-                if (collection.size() > useIndex && index >= 0) {
+                if (collection.size() > useIndex && useIndex >= 0 && index >= 0) {
                     PanoramaxImage img = collection.get(useIndex);
                     consumer.accept(img);
                     final PanoramaxJosmImage next = new PanoramaxJosmImage(img);
