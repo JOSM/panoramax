@@ -71,7 +71,12 @@ public class PanoramaxJosmImage implements IImageEntry<PanoramaxJosmImage> {
                     consumer.accept(img);
                     final PanoramaxJosmImage next = new PanoramaxJosmImage(img);
                     if (this.equals(ImageViewerDialog.getCurrentImage())) {
-                        GuiHelper.runInEDT(() -> ImageViewerDialog.getInstance().displayImage(this));
+                        GuiHelper.runInEDT(() -> {
+                            // displayImage would open the viewer again if the user closed it
+                            if (ImageViewerDialog.getInstance().isDialogShowing()) {
+                                ImageViewerDialog.getInstance().displayImage(this);
+                            }
+                        });
                     }
                     try {
                         next.read(null);
